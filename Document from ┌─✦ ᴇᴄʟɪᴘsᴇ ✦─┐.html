@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Housing - System Access</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        /* --- Master Admin & Global Specific Styles --- */
+        :root {
+            --primary: #059669; 
+            --deep-forest: #064e3b;
+            --bg-light: #f0fdf4;
+            --primary-hover: #047857;
+            --glass: rgba(255, 255, 255, 0.98);
+            --footer-bg: #064e3b; 
+            --accent-lime: #a3e635;
+        }
+        
+        body { font-family: 'Outfit', sans-serif; }
+        
+        .hidden { display: none !important; }
+
+        .admin-body { background: var(--bg-light); color: #1e293b; }
+        .sidebar-btn.active { background: var(--primary); color: white; }
+        
+        /* --- Landlord Portal Specific Styles --- */
+        .landlord-wrapper { background: #f0fdf4; overflow: hidden; }
+
+        .ll-sidebar { 
+            width: 280px; 
+            background: white; 
+            height: 100vh; 
+            position: fixed; 
+            left: 0; 
+            top: 0; 
+            border-right: 1px solid #d1fae5; 
+            z-index: 100; 
+            transition: transform 0.3s ease-in-out;
+        }
+        
+        #adminNav { height: calc(100vh - 95px); overflow-y: auto; }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 24px;
+            color: #065f46;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.2s;
+            border-left: 4px solid transparent;
+            cursor: pointer;
+        }
+        .nav-item:hover, .nav-item.active {
+            background: #ecfdf5;
+            color: var(--primary);
+            border-left-color: var(--primary);
+        }
+
+        #mainContentStage::-webkit-scrollbar { width: 5px; }
+        #mainContentStage::-webkit-scrollbar-thumb { background: #10b981; border-radius: 10px; }
+
+        #mainContentStage {
+            height: 100vh;
+            overflow-y: auto;
+            scrollbar-gutter: stable;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-card {
+            background: white;
+            border: 1px solid #d1fae5;
+            border-radius: 20px;
+            padding: 24px;
+            transition: transform 0.3s ease;
+        }
+        .stat-card:hover { transform: translateY(-5px); }
+
+        /* --- Tenant Portal Specific Styles --- */
+        .tenant-wrapper { background: #f0fdf4; overflow: hidden; }
+
+        .tenant-sidebar { 
+            width: 280px; 
+            background: white; 
+            height: 100vh; 
+            position: fixed; 
+            left: 0; 
+            top: 0; 
+            border-right: 1px solid #d1fae5; 
+            z-index: 100; 
+            transition: transform 0.3s ease-in-out;
+        }
+
+        #tenant-areaNav { height: calc(100vh - 95px); overflow-y: auto; }
+
+        .floating-submenu {
+            display: none;
+            position: fixed;
+            left: 270px;
+            width: 260px;
+            max-height: 450px; 
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            border: 1px solid #d1fae5;
+            border-radius: 15px;
+            box-shadow: 15px 15px 30px rgba(5, 150, 105, 0.08);
+            padding: 15px;
+            z-index: 150;
+            overflow-y: auto; 
+        }
+
+        .floating-submenu::-webkit-scrollbar,
+        #tenant-mainContentStage::-webkit-scrollbar,
+        #tenant-areaNav::-webkit-scrollbar { width: 5px; }
+        .floating-submenu::-webkit-scrollbar-thumb,
+        #tenant-mainContentStage::-webkit-scrollbar-thumb,
+        #tenant-areaNav::-webkit-scrollbar-thumb { background: #10b981; border-radius: 10px; }
+
+        @media (min-width: 768px) {
+            .area-item:hover .floating-submenu { display: block; animation: slideRight 0.2s ease-out; }
+        }
+
+        @keyframes slideRight { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+
+        #tenant-mainContentStage {
+            height: 100vh;
+            overflow-y: auto;
+            scrollbar-gutter: stable;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .unit-card {
+            background: white;
+            border: 1px solid #ecfdf5;
+            border-radius: 20px;
+            padding: 24px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .unit-card:hover { 
+            border-color: var(--primary); 
+            transform: translateY(-4px);
+            box-shadow: 0 10px 20px rgba(5, 150, 105, 0.05);
+        }
+
+        .footer-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+        .footer-heading::before { content: ''; display: inline-block; width: 3px; height: 18px; background-color: var(--accent-lime); }
+        .footer-link { display: flex; align-items: center; gap: 8px; color: #d1fae5; font-size: 14px; margin-bottom: 12px; transition: color 0.2s; cursor: pointer; }
+        .footer-link:hover { color: var(--accent-lime); }
+
+        .tenant-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(6, 78, 59, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .tenant-modal-content {
+            background: white;
+            width: 100%;
+            max-width: 450px;
+            border-radius: 24px;
+            position: relative;
+            overflow: hidden;
+            animation: modalSlideUp 0.3s ease-out;
+        }
+        @keyframes modalSlideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .profile-preview {
+            width: 100px;
+            height: 100px;
+            border-radius: 30px;
+            object-fit: cover;
+            border: 4px solid #ecfdf5;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <div id="auth-page" class="bg-gray-100 flex items-center justify-center min-h-screen">
+        <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-md">
+            
+            <h1 class="text-3xl font-extrabold text-center mb-8 bg-gradient-to-r from-blue-600 to-green-500 bg-clip-text text-transparent tracking-wide uppercase drop-shadow-sm">
+                Digital Housing
+            </h1>
+            
+            <div class="flex justify-between mb-6 border-b pb-4">
+                <button id="showLogin" class="text-blue-600 font-bold focus:outline-none w-1/2 text-center" onclick="toggleForm('login')">Log In</button>
+                <button id="showRegister" class="text-gray-400 font-bold focus:outline-none w-1/2 text-center" onclick="toggleForm('register')">Register</button>
+            </div>
+
+            <form id="loginForm" class="space-y-4 block" autocomplete="on">
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Login As</label>
+                    <select name="role" id="loginRole" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                        <option value="tenant">Tenant</option>
+                        <option value="landlord">Landlord</option>
+                        <option value="admin">Administrator</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Email Address</label>
+                    <input type="email" name="email" autocomplete="username" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Password</label>
+                    <input type="password" name="password" autocomplete="current-password" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition duration-300">Log In</button>
+            </form>
+
+            <form id="registerForm" class="space-y-4 hidden" autocomplete="on">
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Full Name</label>
+                    <input type="text" name="name" autocomplete="name" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div class="flex space-x-4">
+                    <div class="w-1/2">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">I am a...</label>
+                        <select id="regRole" name="role" onchange="handleRoleChange()" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                            <option value="tenant">Tenant</option>
+                            <option value="landlord">Landlord</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                    <div class="w-1/2">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Gender</label>
+                        <select name="gender" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                            <option value="">Select</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="approvalNotice" class="hidden animate-pulse bg-amber-50 border border-amber-200 p-3 rounded-lg">
+                    <p class="text-amber-800 text-xs font-semibold">
+                        ⚠️ Verification Required: Your account will remain inactive until a Master Admin approves your credentials.
+                    </p>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Email Address</label>
+                    <input type="email" name="email" autocomplete="username" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">ID Number</label>
+                    <input type="text" name="id_number" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Phone Number</label>
+                    <input type="tel" name="phone" placeholder="+254712345678" pattern="^\+\d{1,3}\d{9,10}$" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Password</label>
+                    <input type="password" name="password" autocomplete="new-password" required class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <button type="submit" class="w-full bg-green-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-green-700 transition duration-300">
+                    Register Account
+                </button>
+            </form>
+        </div>
+    </div>
+
+
+    <div id="admin-page" class="admin-body hidden flex min-h-screen">
+        <aside class="w-64 bg-white border-r border-emerald-100 flex flex-col sticky top-0 h-screen">
+            <div class="p-8 border-b border-emerald-50 mb-6">
+                <h1 class="text-2xl font-black text-emerald-900 italic tracking-tighter">DHMS<span class="text-emerald-600">.DBA</span></h1>
+                <p class="text-[10px] font-bold text-emerald-500 uppercase tracking-widest">Master Admin</p>
+            </div>
+
+            <nav class="px-4 space-y-2 flex-grow">
+                <button onclick="renderSection('overview')" id="btn-overview" class="sidebar-btn active w-full flex items-center gap-3 p-4 rounded-2xl text-sm font-bold transition-all">
+                    <i class="fa fa-chart-pie"></i> Overview
+                </button>
+                <button onclick="renderSection('approvals')" id="btn-approvals" class="sidebar-btn w-full flex items-center gap-3 p-4 rounded-2xl text-emerald-800 hover:bg-emerald-50 text-sm font-bold transition-all">
+                    <i class="fa fa-user-check"></i> Pending Approvals
+                </button>
+                <button onclick="renderSection('tenants')" id="btn-tenants" class="sidebar-btn w-full flex items-center gap-3 p-4 rounded-2xl text-emerald-800 hover:bg-emerald-50 text-sm font-bold transition-all">
+                    <i class="fa fa-users"></i> Manage Tenants
+                </button>
+                <button onclick="renderSection('maintenance')" id="btn-maintenance" class="sidebar-btn w-full flex items-center gap-3 p-4 rounded-2xl text-emerald-800 hover:bg-emerald-50 text-sm font-bold transition-all">
+                    <i class="fa fa-tools"></i> Maintenance Queue
+                </button>
+            </nav>
+
+            <div class="p-6 bg-emerald-50 mt-auto">
+                <button onclick="location.reload()" class="w-full bg-emerald-900 text-white py-3 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-black transition-all">
+                    Logout
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-grow p-10 overflow-y-auto">
+            <header class="flex justify-between items-center mb-10">
+                <div>
+                    <h2 id="viewTitle" class="text-3xl font-black text-emerald-900 uppercase italic">System Overview</h2>
+                    <p id="viewSub" class="text-emerald-600 font-medium">Real-time status of the Digital Housing platform.</p>
+                </div>
+                <div class="bg-white px-6 py-3 rounded-2xl border border-emerald-100 flex items-center gap-3 shadow-sm">
+                    <span id="db-indicator" class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                    <p id="db-status-text" class="text-xs font-black text-emerald-900 uppercase tracking-widest">Database Linked</p>
+                </div>
+            </header>
+
+            <div id="statsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10"></div>
+            <div id="contentTable" class="bg-white rounded-[30px] border border-emerald-100 shadow-sm overflow-hidden"></div>
+        </main>
+    </div>
+
+
+    <div id="landlord-page" class="landlord-wrapper hidden w-full h-screen relative">
+        <div class="md:hidden flex justify-between items-center bg-white p-4 border-b fixed w-full z-50 shadow-sm top-0">
+            <span class="text-xl font-black text-emerald-600 tracking-tighter italic">DHMS ADMIN</span>
+            <button onclick="toggleMobileMenu()" class="text-emerald-800 text-2xl">
+                <i class="fa fa-bars"></i>
+            </button>
+        </div>
+
+        <aside id="sidebar" class="ll-sidebar transform -translate-x-full md:translate-x-0 pt-16 md:pt-0">
+            <div class="hidden md:block p-6 border-b">
+                <span class="text-2xl font-black text-emerald-600 tracking-tighter italic">DHMS</span>
+                <p class="text-[9px] font-bold text-emerald-400 tracking-widest mt-1 uppercase">Landlord Portal</p>
+            </div>
+            <nav class="mt-4" id="adminNav">
+                <div class="nav-item active" onclick="renderDashboard()">
+                    <i class="fa fa-th-large"></i> Dashboard
+                </div>
+                <div class="nav-item" onclick="renderProperties()">
+                    <i class="fa fa-building"></i> Property Manager
+                </div>
+                <div class="nav-item" onclick="renderTenantsLL()">
+                    <i class="fa fa-users"></i> Tenant Directory
+                </div>
+                <div class="nav-item" onclick="renderBroadcast()">
+                    <i class="fa fa-bullhorn"></i> Send Notices
+                </div>
+            </nav>
+            <div class="p-6 mt-auto border-t">
+                <button onclick="location.reload()" class="w-full bg-emerald-900 text-white py-3 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-black transition-all">
+                    Logout
+                </button>
+            </div>
+        </aside>
+
+        <div id="mobileOverlay" class="fixed inset-0 bg-emerald-900/50 z-40 hidden md:hidden" onclick="toggleMobileMenu()"></div>
+
+        <main id="mainContentStage" class="w-full md:w-[calc(100%-280px)] md:ml-[280px] pt-16 md:pt-0">
+            <header class="hidden md:flex h-16 w-full items-center bg-[#064e3b] border-b border-emerald-800/50 sticky top-0 z-50 px-8 justify-between">
+                <h1 class="text-white font-bold text-sm uppercase tracking-widest">Management Console</h1>
+                <div class="flex items-center gap-6">
+                    <div class="text-right mr-4 border-r border-emerald-700 pr-6">
+                        <p class="text-white text-xs font-bold">Admin User</p>
+                        <p class="text-emerald-400 text-[10px] font-black uppercase">Property Owner</p>
+                    </div>
+                    <i class="fa fa-cog text-emerald-200 cursor-pointer hover:rotate-90 transition-transform"></i>
+                    <i onclick="location.reload()" class="fa fa-sign-out-alt text-red-400 cursor-pointer"></i>
+                </div>
+            </header>
+
+            <div id="dynamicView" class="p-6 md:p-10 flex-grow"></div>
+
+            <footer class="bg-[#064e3b] text-white p-6 text-center mt-auto">
+                <p class="text-emerald-500/60 text-xs font-medium">© 2026 DHMS Landlord Executive System. Secure Management Bridge.</p>
+            </footer>
+        </main>
+    </div>
+
+    <div id="tenant-page" class="tenant-wrapper hidden w-full h-screen relative">
+        
+        <aside id="tenant-sidebar" class="tenant-sidebar transform -translate-x-full md:translate-x-0 pt-16 md:pt-0">
+            <div class="hidden md:block p-6 border-b cursor-pointer" onclick="renderTenantDashboard()">
+                <span class="text-2xl font-black text-emerald-600 tracking-tighter italic">DHMS</span>
+                <p class="text-[9px] font-bold text-emerald-400 tracking-widest mt-1 uppercase">Tenant Portal</p>
+            </div>
+            <nav class="mt-4" id="tenant-areaNav"></nav>
+        </aside>
+
+        <div id="tenant-mobileOverlay" class="fixed inset-0 bg-emerald-900/50 z-40 hidden md:hidden" onclick="toggleTenantMobileMenu()"></div>
+
+        <main id="tenant-mainContentStage" class="w-full md:w-[calc(100%-280px)] md:ml-[280px]">
+            
+            <header class="flex w-full bg-[#064e3b] sticky top-0 z-50 shadow-md border-b border-emerald-800/50 h-16 items-center justify-between px-4 md:px-8">
+                <div class="flex items-center gap-6">
+                    <button onclick="toggleTenantMobileMenu()" class="text-white text-2xl hover:text-emerald-300 transition-colors md:hidden">
+                        <i class="fa fa-bars"></i>
+                    </button>
+                    <span class="text-xl font-black text-white tracking-tighter italic hidden md:block mr-4">DHMS</span>
+                    
+                    <nav class="hidden md:flex items-center gap-6 text-white text-sm font-medium">
+                        <a href="#" onclick="renderTenantDashboard()" class="hover:text-emerald-300 transition-colors font-bold tracking-wider">
+                            DASHBOARD
+                        </a>
+                        <a href="#" onclick="renderPayments()" class="hover:text-emerald-300 transition-colors font-bold tracking-wider">
+                            FINANCIALS
+                        </a>
+                    </nav>
+                </div>
+
+                <div class="flex items-center gap-6">
+                    <div class="relative cursor-pointer group" onclick="renderNotifications()">
+                        <i class="fa fa-bell text-white text-xl group-hover:text-lime-400 transition-colors"></i>
+                        <span class="absolute -top-1 -right-1 bg-red-500 text-white text-[8px] font-black w-4 h-4 rounded-full flex items-center justify-center border-2 border-[#064e3b]">1</span>
+                    </div>
+
+                    <div class="cursor-pointer group ml-2" onclick="toggleTenantProfileModal()">
+                        <i class="fa fa-user-circle text-emerald-100/50 text-3xl group-hover:text-white transition-colors"></i>
+                    </div>
+                </div>
+            </header>
+
+            <div id="tenant-dynamicView" class="p-6 md:p-10 flex-grow"></div>
+
+            <footer class="bg-[#064e3b] text-white pt-16 pb-8 px-8 md:px-16 mt-auto">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-12 border-b border-emerald-800/50 pb-12">
+                    <div>
+                        <h3 class="text-emerald-400 font-bold tracking-widest uppercase footer-heading">Portal</h3>
+                        <div class="flex flex-col mt-6">
+                            <a class="footer-link" onclick="resetToWelcome()"><i class="fa fa-chevron-right text-[10px]"></i> Browse Hostels</a>
+                            <a class="footer-link" onclick="renderTenantDashboard()"><i class="fa fa-chevron-right text-[10px]"></i> Profile</a>
+                            <a class="footer-link"><i class="fa fa-chevron-right text-[10px]"></i> Help Center</a>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-emerald-400 font-bold tracking-widest uppercase footer-heading">Support</h3>
+                        <button class="bg-lime-500 text-emerald-950 font-black text-xs uppercase px-6 py-3 rounded tracking-wide hover:bg-lime-400 transition-colors">
+                            Request Maintenance
+                        </button>
+                    </div>
+                    <div>
+                        <h3 class="text-emerald-400 font-bold tracking-widest uppercase footer-heading">Contact</h3>
+                        <div class="flex flex-col gap-5 mt-6">
+                            <div class="flex items-center gap-4">
+                                <i class="fa fa-envelope text-lime-400 text-lg"></i>
+                                <p class="text-sm text-emerald-100">support@dhms.co.ke</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-center mt-8">
+                    <p class="text-emerald-500/60 text-xs font-medium">© 2026 Digital Housing Management System. All Rights Reserved.</p>
+                </div>
+            </footer>
+        </main>
+
+        <div id="tenant-profileModal" class="tenant-modal-overlay">
+            <div class="tenant-modal-content">
+                <div class="p-6 border-b border-emerald-50 flex justify-between items-center">
+                    <h3 class="text-xl font-black text-emerald-900 italic uppercase">Account Settings</h3>
+                    <button onclick="toggleTenantProfileModal()" class="text-emerald-400 hover:text-emerald-600">
+                        <i class="fa fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="p-8">
+                    <div class="flex flex-col items-center mb-8">
+                        <div class="relative group">
+                            <img id="userAvatar" src="https://ui-avatars.com/api/?name=User&background=059669&color=fff" class="profile-preview mb-4">
+                            <label for="photoUpload" class="absolute bottom-4 right-0 bg-emerald-600 text-white p-2 rounded-full cursor-pointer shadow-lg hover:scale-110 transition-transform">
+                                <i class="fa fa-camera text-xs"></i>
+                            </label>
+                            <input type="file" id="photoUpload" class="hidden" accept="image/*" onchange="previewImage(this)">
+                        </div>
+                        <p class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">Update Profile Picture</p>
+                    </div>
+
+                    <form onsubmit="handlePasswordChange(event)" class="space-y-4">
+                        <div>
+                            <label class="text-[10px] font-black text-emerald-600 uppercase mb-2 block">Current Password</label>
+                            <input type="password" required class="w-full bg-emerald-50/50 border border-emerald-100 p-3 rounded-xl text-sm focus:outline-none focus:border-emerald-600">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-emerald-600 uppercase mb-2 block">New Password</label>
+                            <input type="password" required class="w-full bg-emerald-50/50 border border-emerald-100 p-3 rounded-xl text-sm focus:outline-none focus:border-emerald-600">
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-900 text-white font-black py-4 rounded-xl hover:bg-emerald-700 transition-all text-xs uppercase tracking-widest mt-4">
+                            Update Credentials
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        /* ================= AUTH LOGIC ================= */
+        function toggleForm(formType) {
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+            const loginBtn = document.getElementById('showLogin');
+            const registerBtn = document.getElementById('showRegister');
+
+            if (formType === 'login') {
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+                loginBtn.classList.replace('text-gray-400', 'text-blue-600');
+                registerBtn.classList.replace('text-blue-600', 'text-gray-400');
+            } else {
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+                registerBtn.classList.replace('text-gray-400', 'text-blue-600');
+                loginBtn.classList.replace('text-blue-600', 'text-gray-400');
+            }
+        }
+
+        function handleRoleChange() {
+            const role = document.getElementById('regRole').value;
+            const notice = document.getElementById('approvalNotice');
+            if (role === 'landlord' || role === 'admin') {
+                notice.classList.remove('hidden');
+            } else {
+                notice.classList.add('hidden');
+            }
+        }
+
+        // Intercept Login Submit and Route Accordingly
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const role = document.getElementById('loginRole').value;
+            
+            if (role === 'admin') {
+                document.getElementById('auth-page').classList.add('hidden');
+                document.getElementById('admin-page').classList.remove('hidden');
+                refreshData();
+            } else if (role === 'landlord') {
+                document.getElementById('auth-page').classList.add('hidden');
+                document.getElementById('landlord-page').classList.remove('hidden');
+                renderDashboard();
+            } else if (role === 'tenant') {
+                document.getElementById('auth-page').classList.add('hidden');
+                document.getElementById('tenant-page').classList.remove('hidden');
+                renderSidebar();
+            }
+        });
+
+        /* ================= MASTER ADMIN LOGIC ================= */
+        let DHMS_DB = { tenants: [], maintenance: [], pendingUsers: [] };
+        let currentSection = 'overview';
+
+        async function refreshData() {
+            try {
+                const response = await fetch('get_admin_data.php');
+                DHMS_DB = await response.json();
+                document.getElementById('db-indicator').classList.replace('bg-red-500', 'bg-emerald-500');
+                document.getElementById('db-status-text').innerText = "Database Linked";
+                renderSection(currentSection);
+            } catch (err) {
+                document.getElementById('db-indicator').classList.replace('bg-emerald-500', 'bg-red-500');
+                document.getElementById('db-status-text').innerText = "Offline / Error";
+                renderSection(currentSection);
+            }
+        }
+
+        function renderSection(section) {
+            currentSection = section;
+            const container = document.getElementById('contentTable');
+            const grid = document.getElementById('statsGrid');
+            const title = document.getElementById('viewTitle');
+            
+            document.querySelectorAll('.sidebar-btn').forEach(b => b.classList.remove('active'));
+            const activeBtn = document.getElementById(`btn-${section}`);
+            if(activeBtn) activeBtn.classList.add('active');
+
+            if (section === 'overview') {
+                title.innerText = "System Overview";
+                grid.classList.remove('hidden');
+                updateStats();
+                container.innerHTML = `<div class="p-20 text-center text-emerald-400 font-bold uppercase tracking-widest text-sm">Select a module to view records</div>`;
+            }
+
+            if (section === 'approvals') {
+                title.innerText = "Pending Approvals";
+                grid.classList.add('hidden');
+                const rows = DHMS_DB.pendingUsers.length > 0 ? DHMS_DB.pendingUsers.map(u => `
+                    <tr class="border-b border-emerald-50 text-sm">
+                        <td class="p-6 font-bold text-emerald-900">${u.name}</td>
+                        <td class="p-6 font-medium text-emerald-600">${u.email}</td>
+                        <td class="p-6 uppercase font-black text-[10px] text-emerald-500 tracking-widest">${u.role}</td>
+                        <td class="p-6"><span class="px-3 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-700">PENDING REVIEW</span></td>
+                        <td class="p-6 text-right">
+                            <button onclick="approveUser(${u.id})" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase hover:bg-emerald-900 transition-all mr-2">Approve</button>
+                            <button onclick="rejectUser(${u.id})" class="text-red-500 hover:text-red-700 font-black text-xs uppercase">Reject</button>
+                        </td>
+                    </tr>`).join('') : `<tr><td colspan="5" class="p-10 text-center text-emerald-300 italic">No pending registration requests.</td></tr>`;
+                container.innerHTML = `<table class="w-full text-left"><thead class="bg-emerald-50 text-[10px] uppercase text-emerald-700 tracking-widest"><tr><th class="p-6">Name</th><th class="p-6">Email</th><th class="p-6">Requested Role</th><th class="p-6">Status</th><th class="p-6 text-right">Actions</th></tr></thead><tbody>${rows}</tbody></table>`;
+            }
+
+            if (section === 'tenants') {
+                title.innerText = "Manage Tenants";
+                grid.classList.add('hidden');
+                const rows = DHMS_DB.tenants.length > 0 ? DHMS_DB.tenants.map(t => `
+                    <tr class="border-b border-emerald-50 text-sm">
+                        <td class="p-6 font-bold text-emerald-900">${t.name}</td>
+                        <td class="p-6 font-medium text-emerald-600">${t.unit}</td>
+                        <td class="p-6 font-bold">KES ${Number(t.rent).toLocaleString()}</td>
+                        <td class="p-6"><span class="px-3 py-1 rounded-full text-[10px] font-black ${t.paid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${t.paid ? 'PAID' : 'UNPAID'}</span></td>
+                        <td class="p-6 text-right">
+                            <button onclick="togglePayment(${t.id})" class="text-emerald-600 hover:text-emerald-900 mr-4 font-bold text-xs uppercase">Toggle Status</button>
+                            <button onclick="deleteTenant(${t.id})" class="text-red-500 hover:text-red-700 font-black text-xs uppercase"><i class="fa fa-trash-alt mr-1"></i> Remove</button>
+                        </td>
+                    </tr>`).join('') : `<tr><td colspan="5" class="p-10 text-center text-emerald-300 italic">No active tenants found.</td></tr>`;
+                container.innerHTML = `<table class="w-full text-left"><thead class="bg-emerald-50 text-[10px] uppercase text-emerald-700 tracking-widest"><tr><th class="p-6">Name</th><th class="p-6">Unit</th><th class="p-6">Rent</th><th class="p-6">Status</th><th class="p-6 text-right">Actions</th></tr></thead><tbody>${rows}</tbody></table>`;
+            }
+
+            if (section === 'maintenance') {
+                title.innerText = "Maintenance Queue";
+                grid.classList.add('hidden');
+                const list = DHMS_DB.maintenance.length > 0 ? DHMS_DB.maintenance.map(m => `
+                    <tr class="border-b border-emerald-50 text-sm">
+                        <td class="p-6 font-bold text-emerald-900">${m.unit}</td>
+                        <td class="p-6 font-medium text-emerald-600">${m.issue}</td>
+                        <td class="p-6"><span class="px-3 py-1 bg-red-100 text-red-700 rounded-lg text-[10px] font-black">${m.priority}</span></td>
+                        <td class="p-6 text-right"><button onclick="resolveIssue(${m.id})" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase hover:bg-emerald-900 transition-all">Mark Resolved</button></td>
+                    </tr>`).join('') : `<tr><td colspan="4" class="p-10 text-center text-emerald-300 italic">No pending maintenance requests.</td></tr>`;
+                container.innerHTML = `<table class="w-full text-left"><thead class="bg-emerald-50 text-[10px] uppercase text-emerald-700 tracking-widest"><tr><th class="p-6">Unit</th><th class="p-6">Description</th><th class="p-6">Severity</th><th class="p-6 text-right">Actions</th></tr></thead><tbody>${list}</tbody></table>`;
+            }
+        }
+
+        function updateStats() {
+            const revenue = DHMS_DB.tenants.filter(t => t.paid).reduce((s, t) => s + Number(t.rent), 0);
+            document.getElementById('statsGrid').innerHTML = `
+                <div class="bg-white p-8 rounded-[30px] border border-emerald-100 shadow-sm">
+                    <p class="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-1">Total Revenue</p>
+                    <h4 class="text-3xl font-black text-emerald-900 tracking-tighter italic">KES ${revenue.toLocaleString()}</h4>
+                </div>
+                <div class="bg-white p-8 rounded-[30px] border border-emerald-100 shadow-sm">
+                    <p class="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-1">Pending Requests</p>
+                    <h4 class="text-3xl font-black text-emerald-900 tracking-tighter italic">${DHMS_DB.pendingUsers.length}</h4>
+                </div>
+                <div class="bg-white p-8 rounded-[30px] border border-emerald-100 shadow-sm">
+                    <p class="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-1">Open Tickets</p>
+                    <h4 class="text-3xl font-black text-emerald-900 tracking-tighter italic">${DHMS_DB.maintenance.length}</h4>
+                </div>`;
+        }
+
+        async function approveUser(id) {
+            if(confirm("Approve this user for system access?")) {
+                const res = await fetch(`update_status.php?id=${id}&action=approve`);
+                const status = await res.text();
+                if(status.trim() === "success") { alert("User approved."); refreshData(); }
+            }
+        }
+
+        async function rejectUser(id) {
+            if(confirm("Reject this registration?")) {
+                const res = await fetch(`update_status.php?id=${id}&action=reject`);
+                const status = await res.text();
+                if(status.trim() === "success") refreshData();
+            }
+        }
+
+        function togglePayment(id) {
+            const tenant = DHMS_DB.tenants.find(t => t.id === id);
+            if(tenant) tenant.paid = !tenant.paid;
+            renderSection('tenants');
+        }
+
+        function resolveIssue(id) {
+            if(confirm("Confirm issue resolution?")) {
+                DHMS_DB.maintenance = DHMS_DB.maintenance.filter(m => m.id !== id);
+                renderSection('maintenance');
+                updateStats();
+            }
+        }
+
+        function deleteTenant(id) {
+            if(confirm("Remove this tenant?")) {
+                DHMS_DB.tenants = DHMS_DB.tenants.filter(t => t.id !== id);
+                renderSection('tenants');
+                updateStats();
+            }
+        }
+
+        /* ================= LANDLORD LOGIC ================= */
+        const LANDLORD_DB = {
+            totalCapacity: 160,
+            tenants: [
+                { id: 1, name: "John Doe", unit: "NYA RM14", rent: 7500, paid: true, ref: "RDH7829JK", date: "2026-04-20" },
+                { id: 2, name: "Jane Smith", unit: "SPACE RM02", rent: 6500, paid: false, ref: "N/A", date: "Pending" }
+            ],
+            maintenance: [
+                { id: 101, unit: "NYA RM14", issue: "Leaking Tap", priority: "High" },
+                { id: 102, unit: "SPACE RM08", issue: "Socket Repair", priority: "Medium" }
+            ]
+        };
+
+        function toggleMobileMenu() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('mobileOverlay').classList.toggle('hidden');
+        }
+
+        function setActiveNav(index) {
+            const items = document.querySelectorAll('.nav-item');
+            items.forEach((item, i) => {
+                item.classList.toggle('active', i === index);
+            });
+            if(window.innerWidth < 768) {
+                const sidebar = document.getElementById('sidebar');
+                if(!sidebar.classList.contains('-translate-x-full')) toggleMobileMenu();
+            }
+        }
+
+        function renderDashboard() {
+            setActiveNav(0);
+            const totalRev = LANDLORD_DB.tenants.filter(t => t.paid).reduce((sum, t) => sum + t.rent, 0);
+            const arrears = LANDLORD_DB.tenants.filter(t => !t.paid).reduce((sum, t) => sum + t.rent, 0);
+            const occupancy = ((LANDLORD_DB.tenants.length / LANDLORD_DB.totalCapacity) * 100).toFixed(1);
+
+            document.getElementById('dynamicView').innerHTML = `
+                <div class="animate-in fade-in duration-500">
+                    <h2 class="text-3xl font-black text-emerald-900 uppercase italic mb-8">Performance Overview</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                        <div class="stat-card">
+                            <p class="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-2">Total Revenue</p>
+                            <h3 class="text-2xl font-black text-emerald-800">KES ${totalRev.toLocaleString()}</h3>
+                            <p class="text-emerald-400 text-xs mt-1 font-bold">Verified Payments</p>
+                        </div>
+                        <div class="stat-card">
+                            <p class="text-[10px] font-black text-amber-600 uppercase tracking-widest mb-2">Pending Arrears</p>
+                            <h3 class="text-2xl font-black text-emerald-800">KES ${arrears.toLocaleString()}</h3>
+                            <p class="text-red-400 text-xs mt-1 font-bold">${LANDLORD_DB.tenants.filter(t => !t.paid).length} Overdue</p>
+                        </div>
+                        <div class="stat-card">
+                            <p class="text-[10px] font-black text-blue-600 uppercase tracking-widest mb-2">Occupancy</p>
+                            <h3 class="text-2xl font-black text-emerald-800">${occupancy}%</h3>
+                            <p class="text-emerald-400 text-xs mt-1 font-bold">${LANDLORD_DB.tenants.length}/${LANDLORD_DB.totalCapacity} Units</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div class="bg-white p-8 rounded-[30px] border border-emerald-100 shadow-sm">
+                            <h4 class="font-black text-emerald-900 uppercase italic mb-6">Recent Activity</h4>
+                            <div class="space-y-4">
+                                ${LANDLORD_DB.tenants.filter(t => t.paid).slice(0,3).map(t => `
+                                    <div class="flex items-center gap-4 p-4 bg-emerald-50/50 rounded-2xl border border-emerald-50">
+                                        <div class="w-10 h-10 bg-emerald-600 rounded-full flex items-center justify-center text-white">
+                                            <i class="fa fa-check text-xs"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm font-bold text-emerald-900">System Log: ${t.unit} Active</p>
+                                            <p class="text-[10px] font-bold text-emerald-500 uppercase">${t.date}</p>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        <div class="bg-emerald-600 rounded-[30px] p-8 text-white flex flex-col justify-center">
+                            <h4 class="text-3xl font-black italic mb-4">Quick Broadcast</h4>
+                            <p class="text-emerald-100 mb-6 font-medium">Send a notice to all tenants regarding utilities or maintenance.</p>
+                            <textarea id="broadcastMsg" class="bg-emerald-700 border-none rounded-2xl p-4 text-sm focus:ring-2 ring-lime-400 mb-4 h-24 placeholder-emerald-400" placeholder="Type notice here..."></textarea>
+                            <button onclick="alert('Notice broadcasted to all active tenants!')" class="bg-lime-500 text-emerald-950 font-black py-4 rounded-2xl uppercase text-xs tracking-widest hover:bg-white transition-all">Send to All Tenants</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderTenantsLL() { 
+            setActiveNav(2);
+            const rows = LANDLORD_DB.tenants.map(t => `
+                <tr class="border-b border-emerald-50">
+                    <td class="p-6 font-bold text-emerald-900">${t.name}</td>
+                    <td class="p-6 font-bold text-emerald-600 uppercase">${t.unit}</td>
+                    <td class="p-6"><span class="px-3 py-1 rounded-full text-[10px] font-black ${t.paid ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'}">${t.paid ? 'ACTIVE' : 'ARREARS'}</span></td>
+                </tr>
+            `).join('');
+
+            document.getElementById('dynamicView').innerHTML = `
+                <h2 class="text-3xl font-black text-emerald-900 uppercase italic mb-8">Tenant Directory</h2>
+                <div class="bg-white rounded-[30px] border border-emerald-100 overflow-hidden shadow-sm">
+                    <table class="w-full text-left">
+                        <thead class="bg-emerald-50"><tr class="text-[10px] text-emerald-700 uppercase"><th class="p-6">Name</th><th class="p-6">Unit</th><th class="p-6">Status</th></tr></thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>`;
+        }
+
+        function renderProperties() { setActiveNav(1); alert("Property Module: Reading Units from shared DB..."); }
+        function renderBroadcast() { setActiveNav(3); alert("Notice Center: Active"); }
+
+        /* ================= TENANT LOGIC RESTORED & INTEGRATED WITH NEW MENU ================= */
+        const areas = ["MASENO MARKET", "SPACE", "KEFRI", "VIKAM", "GREEN VALLEY", "CHOMA BASE", "DUKA MOJA", "SUN RISE", "NYAWITA", "MABUNGO", "DEPO", "GOLDEN DREAM", "AUVUE", "SPICE-RESIDE"];
+
+        function toggleTenantMobileMenu() {
+            document.getElementById('tenant-sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('tenant-mobileOverlay').classList.toggle('hidden');
+        }
+
+        function toggleTenantProfileModal() {
+            const modal = document.getElementById('tenant-profileModal');
+            const isHidden = modal.style.display === 'none' || modal.style.display === '';
+            modal.style.display = isHidden ? 'flex' : 'none';
+        }
+
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('userAvatar').src = e.target.result;
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        async function handlePasswordChange(event) {
+            event.preventDefault();
+            const btn = event.target.querySelector('button');
+            btn.innerText = "UPDATING...";
+            btn.disabled = true;
+            setTimeout(() => {
+                alert("Security updated successfully.");
+                btn.innerText = "Update Credentials";
+                btn.disabled = false;
+                toggleTenantProfileModal();
+                event.target.reset();
+            }, 1200);
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('tenant-profileModal');
+            if (event.target == modal) toggleTenantProfileModal();
+        }
+
+        function adjustSubmenu(item) {
+            if(window.innerWidth < 768) return;
+            const submenu = item.querySelector('.floating-submenu');
+            const rect = item.getBoundingClientRect();
+            let topPos = rect.top - 20;
+            if (topPos + 480 > window.innerHeight) topPos = window.innerHeight - 480;
+            submenu.style.top = Math.max(10, topPos) + 'px';
+        }
+
+        function renderSidebar() {
+            const nav = document.getElementById('tenant-areaNav');
+            nav.innerHTML = areas.map(area => {
+                const hostelCount = Math.floor(Math.random() * 6) + 10;
+                let hostelsHTML = '';
+                for(let h=1; h <= hostelCount; h++) {
+                    hostelsHTML += `<div class="p-3 mb-1 hover:bg-emerald-600 group/h rounded-xl cursor-pointer transition-all flex items-center justify-between shadow-sm border border-emerald-50" onclick="updateContent('${area}', '${area} Hostel ${h}'); if(window.innerWidth < 768) toggleTenantMobileMenu();">
+                        <span class="text-[11px] font-bold text-emerald-800 group-hover/h:text-white">${area} Hostel ${h}</span>
+                        <i class="fa fa-chevron-right text-[8px] opacity-0 group-hover/h:opacity-100 group-hover/h:text-white"></i>
+                    </div>`;
+                }
+                return `<div class="area-item group relative px-6 py-4 cursor-pointer md:cursor-default transition-all border-l-4 border-transparent hover:border-emerald-600" onmouseenter="adjustSubmenu(this)" onclick="if(window.innerWidth < 768) this.querySelector('.floating-submenu').classList.toggle('!block')">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-extrabold text-emerald-800/60 group-hover:text-emerald-950">${area}</span>
+                        <i class="fa fa-chevron-down md:fa-chevron-right text-[9px] text-emerald-300 group-hover:text-emerald-600"></i>
+                    </div>
+                    <div class="floating-submenu !relative md:!fixed !left-0 md:!left-[270px] !w-full md:!w-[260px] !mt-4 md:!mt-0 !shadow-none md:!shadow-2xl md:hidden">
+                        <p class="text-[9px] font-black text-emerald-500 mb-3 tracking-widest uppercase italic sticky top-0 bg-white/90 pb-2 z-10">${hostelCount} Units Available</p>
+                        ${hostelsHTML}
+                    </div>
+                </div>`;
+            }).join('');
+            renderTenantDashboard();
+        }
+
+        function renderTenantDashboard() {
+            document.getElementById('tenant-dynamicView').innerHTML = `
+                <div class="animate-in fade-in zoom-in duration-500">
+                    <h2 class="text-3xl font-black text-emerald-900 uppercase italic mb-8">Tenant Dashboard</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                        <div class="bg-white p-6 rounded-2xl border border-emerald-100 shadow-sm">
+                            <p class="text-xs font-bold text-emerald-600 uppercase mb-2">Current Unit</p>
+                            <h3 class="text-xl font-black text-emerald-800">NYAWITA RM14</h3>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl border border-emerald-100 shadow-sm">
+                            <p class="text-xs font-bold text-lime-600 uppercase mb-2">Rent Balance</p>
+                            <h3 class="text-xl font-black text-emerald-800">KES 0.00</h3>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl border border-emerald-100 shadow-sm">
+                            <p class="text-xs font-bold text-emerald-500 uppercase mb-2">Status</p>
+                            <h3 class="text-xl font-black text-emerald-800">Active Tenant</h3>
+                        </div>
+                    </div>
+                    <div class="bg-emerald-600 rounded-3xl p-8 text-white">
+                        <h4 class="text-2xl font-black italic mb-2">Need a new place?</h4>
+                        <p class="text-emerald-100 mb-6 font-medium">Browse available executive units in Maseno zones.</p>
+                        <button onclick="resetToWelcome()" class="bg-white text-emerald-600 font-black px-8 py-3 rounded-xl hover:bg-emerald-50 transition-colors uppercase text-xs">Explore Now</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderNotifications() {
+            document.getElementById('tenant-dynamicView').innerHTML = `
+                <div class="animate-in slide-in-from-top-4 fade-in duration-500">
+                    <h2 class="text-3xl font-black text-emerald-900 uppercase italic mb-8">Notifications</h2>
+                    <div class="space-y-4">
+                        <div class="bg-white p-5 rounded-2xl border-l-4 border-emerald-500 shadow-sm">
+                            <p class="text-xs font-bold text-emerald-400 mb-1">APRIL 25, 2026</p>
+                            <h4 class="font-bold text-emerald-800">Rent Receipt Confirmed</h4>
+                            <p class="text-sm text-emerald-600">Your payment for April has been processed successfully.</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPayments() {
+            document.getElementById('tenant-dynamicView').innerHTML = `
+                <div class="animate-in slide-in-from-right-4 fade-in duration-500">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+                        <h2 class="text-3xl font-black text-emerald-900 uppercase italic">Financials</h2>
+                        <button onclick="downloadStatement(this)" class="flex items-center gap-2 bg-emerald-900 text-emerald-50 px-6 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-emerald-700 transition-all shadow-lg">
+                            <i class="fa fa-file-download text-lime-400"></i> DOWNLOAD FINANCIAL STATEMENT
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-emerald-100 overflow-hidden shadow-sm mb-6">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-emerald-50/50 border-b">
+                                <tr>
+                                    <th class="p-4 text-[10px] font-black text-emerald-700 uppercase">Ref</th>
+                                    <th class="p-4 text-[10px] font-black text-emerald-700 uppercase">Period</th>
+                                    <th class="p-4 text-[10px] font-black text-emerald-700 uppercase">Amount</th>
+                                    <th class="p-4 text-[10px] font-black text-emerald-700 uppercase">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-sm font-medium">
+                                <tr class="border-b border-emerald-50">
+                                    <td class="p-4 text-emerald-900 font-bold">#TXN-9021</td>
+                                    <td class="p-4 text-emerald-700">April 2026</td>
+                                    <td class="p-4 text-emerald-900 font-bold">KES 7,500</td>
+                                    <td class="p-4"><span class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-[10px] font-black uppercase">Paid</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function downloadStatement(btn) {
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<i class="fa fa-spinner fa-spin"></i> GENERATING PDF...`;
+            btn.disabled = true;
+
+            setTimeout(() => {
+                const reportDate = new Date().toLocaleDateString();
+                alert(
+                    "--- DHMS OFFICIAL FINANCIAL REPORT ---\n" +
+                    "Status: COMPLIANT\n" +
+                    "Date Generated: " + reportDate + "\n\n" +
+                    "The standard PDF statement including all debits, credits, and rent balances has been generated and sent to your downloads."
+                );
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }, 1500);
+        }
+
+        function resetToWelcome() {
+            document.getElementById('tenant-dynamicView').innerHTML = `
+                <div class="min-h-[70vh] flex flex-col items-center justify-center text-center animate-in fade-in zoom-in duration-700 px-4">
+                    <div class="relative mb-10">
+                        <div class="w-48 h-48 md:w-64 md:h-64 rounded-[60px] overflow-hidden shadow-2xl border-4 border-white rotate-3 hover:rotate-0 transition-transform duration-500">
+                            <img src="https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&q=80&w=800" 
+                                 alt="Modern House" 
+                                 class="w-full h-full object-cover">
+                        </div>
+                        
+                        <div class="absolute -bottom-6 -right-6 w-20 h-20 md:w-28 md:h-28 bg-emerald-600 rounded-[30px] flex items-center justify-center shadow-2xl border-4 border-emerald-50 text-white -rotate-12 animate-bounce">
+                            <i class="fa fa-house-chimney text-3xl md:text-5xl"></i>
+                        </div>
+                    </div>
+
+                    <div class="max-w-2xl">
+                        <h1 class="text-4xl md:text-6xl font-black text-emerald-900 mb-4 uppercase tracking-tighter italic">
+                            Welcome Home
+                        </h1>
+                        <p class="text-emerald-800 font-bold text-lg md:text-xl mb-4">
+                            We're glad to have you back!
+                        </p>
+                        <p class="text-emerald-700/60 font-medium text-sm md:text-base leading-relaxed max-w-md mx-auto">
+                            Your journey to the perfect living space starts here. Discover executive units tailored to your lifestyle across Maseno's premier zones.
+                        </p>
+                        
+                        <div class="mt-8 flex items-center justify-center gap-3 text-emerald-500 font-black text-[10px] uppercase tracking-[0.2em]">
+                            <span class="w-8 h-[2px] bg-emerald-100"></span>
+                            Select a zone to begin
+                            <span class="w-8 h-[2px] bg-emerald-100"></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateContent(area, hostel) {
+            const unitCount = Math.floor(Math.random() * 5) + 5;
+            let unitsHTML = '';
+            for(let i=1; i <= unitCount; i++) {
+                unitsHTML += `<div class="unit-card">
+                    <div class="flex justify-between items-start mb-6">
+                        <span class="bg-emerald-900 text-white text-[9px] font-black px-3 py-1 rounded-md uppercase italic tracking-widest">UNIT RM${i}</span>
+                        <p class="text-[10px] font-bold text-emerald-500 uppercase">Available</p>
+                    </div>
+                    <h4 class="font-black text-xl text-emerald-800 mb-2 tracking-tight">Executive Studio</h4>
+                    <p class="text-emerald-700/60 text-xs mb-8 leading-relaxed font-medium">Standard student executive room at ${hostel}.</p>
+                    <button class="w-full bg-emerald-600 text-white font-black py-4 rounded-2xl hover:bg-emerald-900 transition-all shadow-lg" onclick="renderMpesaPayment('UNIT RM${i}', '${hostel}')">BOOK UNIT</button>
+                </div>`;
+            }
+            document.getElementById('tenant-dynamicView').innerHTML = `
+                <div class="animate-in slide-in-from-right-4 fade-in duration-500 pb-10">
+                    <div class="inline-flex items-center gap-2 text-emerald-600 font-bold text-xs uppercase tracking-widest mb-6 cursor-pointer hover:gap-4 transition-all" onclick="resetToWelcome()">
+                        <i class="fa fa-long-arrow-left"></i> Back to Explorer
+                    </div>
+                    <div class="mb-12">
+                        <p class="text-emerald-600 font-black tracking-widest text-xs uppercase mb-1">${area}</p>
+                        <h2 class="text-4xl md:text-5xl font-black text-emerald-900 uppercase tracking-tighter italic">${hostel}</h2>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">${unitsHTML}</div>
+                </div>
+            `;
+            document.getElementById('tenant-mainContentStage').scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderMpesaPayment(unit, hostel) {
+            document.getElementById('tenant-dynamicView').innerHTML = `
+                <div class="animate-in zoom-in fade-in duration-500 max-w-2xl mx-auto">
+                    <div class="inline-flex items-center gap-2 text-emerald-600 font-bold text-xs uppercase tracking-widest mb-8 cursor-pointer" onclick="updateContent('${hostel.split(' ')[0]}', '${hostel}')">
+                        <i class="fa fa-long-arrow-left"></i> Cancel Payment
+                    </div>
+                    
+                    <div class="bg-white rounded-[32px] p-8 md:p-12 border border-emerald-100 shadow-2xl relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-8">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/1/15/M-PESA_LOGO-01.svg" class="h-8 opacity-50">
+                        </div>
+
+                        <h2 class="text-3xl font-black text-emerald-900 italic uppercase mb-2">Complete Booking</h2>
+                        <p class="text-emerald-600 font-bold text-xs uppercase tracking-widest mb-10">Securing ${unit} at ${hostel}</p>
+
+                        <div class="space-y-6">
+                            <div class="bg-emerald-50/50 p-6 rounded-2xl border border-emerald-100">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="text-[10px] font-black text-emerald-700 uppercase">Amount Due</span>
+                                    <span class="text-2xl font-black text-emerald-900">KES 7,500</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-[10px] font-black text-emerald-700 uppercase">Service Fee</span>
+                                    <span class="text-sm font-bold text-emerald-900 italic">Included</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="text-[10px] font-black text-emerald-600 uppercase mb-2 block">M-Pesa Phone Number</label>
+                                <input type="tel" id="mpesaNumber" placeholder="0712345678" class="w-full bg-emerald-50/50 border border-emerald-100 p-4 rounded-xl text-lg font-bold focus:outline-none focus:border-emerald-600 tracking-widest">
+                            </div>
+
+                            <button onclick="processSTKPush(this)" class="w-full bg-[#2dbb54] text-white font-black py-5 rounded-2xl hover:bg-[#259b46] transition-all shadow-lg flex items-center justify-center gap-3">
+                                <span class="uppercase tracking-widest text-sm">Initiate Payment</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function processSTKPush(btn) {
+            const num = document.getElementById('mpesaNumber').value;
+            if(!num) return alert("Please enter your M-Pesa number");
+            
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa fa-spinner fa-spin"></i> INITIATING DARAJA API...`;
+
+            try {
+                const response = await fetch('api/mpesa/stkpush.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        phoneNumber: num,
+                        amount: 7500,
+                        accountReference: "DHMS-BOOKING",
+                        transactionDesc: "Rent Payment"
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.ResponseCode === "0") {
+                    btn.innerHTML = `<i class="fa fa-check"></i> STK PUSH SENT`;
+                    alert("Daraja STK Push initiated. Please check your phone to enter your M-Pesa PIN.");
+                    setTimeout(() => renderPayments(), 2000);
+                } else {
+                    throw new Error(result.errorMessage || "Daraja API encountered an error.");
+                }
+            } catch (error) {
+                console.error("Daraja Integration Error:", error);
+                alert("Failed to connect to Safaricom Daraja API. Ensure your backend endpoint is configured.");
+                btn.innerHTML = `<span class="uppercase tracking-widest text-sm">Initiate Payment</span>`;
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
